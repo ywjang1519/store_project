@@ -1,0 +1,21 @@
+{
+  "name": "naver-stock-manager",
+  "version": "0.1.0",
+  "description": "Install, diagnose, and operate the local Naver inventory Slack bot",
+  "author": {
+    "name": "Local developer"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Naver Stock Manager",
+    "shortDescription": "Operate the local Naver inventory and Slack bot.",
+    "longDescription": "Guides safe installation, diagnostics, scheduling, and recovery for the read-only Naver Commerce inventory monitor and Slack bot.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [
+      "Diagnostics",
+      "Local automation"
+    ],
+    "defaultPrompt": "Diagnose my Naver stock bot and suggest the safest next action."
+  }
+}

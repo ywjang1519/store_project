@@ -1,0 +1,4 @@
+interface:
+  display_name: "Naver Stock Manager"
+  short_description: "Install and operate the Naver stock bot"
+  default_prompt: "Use $naver-stock-manager to diagnose and operate my local Naver inventory Slack bot."
