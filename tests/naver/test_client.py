@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,6 +37,27 @@ def make_config(*, attempts: int = 3, base_seconds: float = 0.25) -> AppConfig:
         retry_attempts=attempts,
         retry_base_seconds=base_seconds,
     )
+
+
+def test_builds_owned_http_client_with_configured_proxy(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    class StubClient:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+        def close(self) -> None:
+            pass
+
+    config = replace(make_config(), naver_proxy_url="socks5://127.0.0.1:8765")
+    monkeypatch.setattr(httpx, "Client", StubClient)
+
+    client = NaverCommerceClient(config)
+    client.close()
+
+    assert captured["base_url"] == BASE_URL
+    assert captured["timeout"] == 30.0
+    assert captured["proxy"] == "socks5://127.0.0.1:8765"
 
 
 def json_response(request: httpx.Request, status: int, body: object) -> httpx.Response:

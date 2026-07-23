@@ -9,7 +9,7 @@ Keep `.env` in the repository root or another local, non-OneDrive path. Require 
 - `STOCK_DATA_DIR`: local OneDrive-synchronized `NaverStockBot` directory.
 - `INITIAL_ADMIN_IDS`: comma-separated Slack user IDs; require at least one.
 
-Optional keys are `STOCK_TIMEZONE` (default `Asia/Seoul`), `API_RETRY_ATTEMPTS` (default `3`), `API_RETRY_BASE_SECONDS` (default `1.0`), and `LOG_LEVEL`.
+Optional keys are `STOCK_TIMEZONE` (default `Asia/Seoul`), `API_RETRY_ATTEMPTS` (default `3`), `API_RETRY_BASE_SECONDS` (default `1.0`), `LOG_LEVEL`, and `NAVER_PROXY_URL`. Set `NAVER_PROXY_URL=socks5://127.0.0.1:8765` only after the documented AWS Lightsail SSH tunnel is working. The setting applies only to the Naver HTTP client; Slack and other traffic remain direct.
 
 Grant the Slack bot only `chat:write` and `commands` unless file exchange is added later. Enable Socket Mode with an app-level token. Give the Naver application only the minimum product access offered by the developer portal. Regardless of portal granularity, this service enforces read-only behavior by calling only OAuth token issuance and `POST /v1/products/search`; never add product update endpoints.
 

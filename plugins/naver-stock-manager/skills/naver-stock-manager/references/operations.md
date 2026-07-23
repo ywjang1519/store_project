@@ -10,6 +10,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 
 The installer requires Python 3.11+, creates `.venv`, prompts for secrets without echoing them, creates the OneDrive data folders, and registers the Slack logon task. A blank daily time skips the daily task without failing installation.
 
+When Naver requires a fixed API-call IPv4, complete
+[`docs/aws-lightsail-fixed-ip.md`](../../../../../docs/aws-lightsail-fixed-ip.md) before installation.
+The AWS workflow keeps the bot local, registers `NaverStockBot-AwsTunnel`, and sets
+`NAVER_PROXY_URL=socks5://127.0.0.1:8765`. Never expose an unauthenticated proxy port.
+
 ## Diagnose and test
 
 ```powershell

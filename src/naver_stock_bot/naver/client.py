@@ -62,7 +62,11 @@ class NaverCommerceClient:
         self._clock = clock
         self._sleep = sleep
         self._base_url = base_url.rstrip("/")
-        self._client = http_client or httpx.Client(base_url=base_url, timeout=30.0)
+        self._client = http_client or httpx.Client(
+            base_url=base_url,
+            timeout=30.0,
+            proxy=config.naver_proxy_url,
+        )
         self._owns_client = http_client is None
         self._access_token: str | None = None
         self._token_expires_at = 0.0

@@ -18,6 +18,7 @@ class AppConfig:
     slack_channel_id: str
     stock_data_dir: Path
     initial_admin_ids: frozenset[str]
+    naver_proxy_url: str | None = field(default=None, repr=False)
     timezone: str = "Asia/Seoul"
     retry_attempts: int = 3
     retry_base_seconds: float = 1.0
@@ -58,6 +59,7 @@ class AppConfig:
             slack_channel_id=required["SLACK_CHANNEL_ID"],
             stock_data_dir=Path(required["STOCK_DATA_DIR"]).expanduser(),
             initial_admin_ids=admins,
+            naver_proxy_url=os.getenv("NAVER_PROXY_URL", "").strip() or None,
             timezone=os.getenv("STOCK_TIMEZONE", "Asia/Seoul").strip() or "Asia/Seoul",
             retry_attempts=attempts,
             retry_base_seconds=base_seconds,

@@ -46,6 +46,7 @@ function Write-EnvironmentFile {
 
     $naverClientId = Read-Host "네이버 Client ID"
     $naverClientSecret = Read-SecretValue "네이버 Client Secret"
+    $naverProxyUrl = Read-Host "네이버 API 프록시 URL (미사용 시 Enter)"
     $slackBotToken = Read-SecretValue "Slack Bot Token (xoxb-)"
     $slackAppToken = Read-SecretValue "Slack App Token (xapp-)"
     $slackChannelId = Read-Host "Slack 알림 채널 ID"
@@ -54,6 +55,7 @@ function Write-EnvironmentFile {
     $lines = @(
         "NAVER_CLIENT_ID=$naverClientId"
         "NAVER_CLIENT_SECRET=$naverClientSecret"
+        "NAVER_PROXY_URL=$naverProxyUrl"
         "SLACK_BOT_TOKEN=$slackBotToken"
         "SLACK_APP_TOKEN=$slackAppToken"
         "SLACK_CHANNEL_ID=$slackChannelId"

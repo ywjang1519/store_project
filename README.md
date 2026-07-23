@@ -15,7 +15,9 @@
 
 1. Python 3.11 이상과 Slack 앱을 준비합니다.
 2. 네이버 커머스 API 애플리케이션을 발급합니다.
-3. PowerShell에서 다음을 실행합니다.
+3. 고정 API 호출 IP가 필요하면 [AWS Lightsail 고정 IP 설정](docs/aws-lightsail-fixed-ip.md)을
+   먼저 완료합니다. 봇과 GPT Work는 Windows 노트북에 그대로 유지됩니다.
+4. PowerShell에서 다음을 실행합니다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
@@ -53,6 +55,10 @@ Socket Mode를 활성화하고 앱 수준 토큰에 `connections:write`를 부�
 ## 보안
 
 `.env`는 프로젝트 로컬에만 두고 Git과 OneDrive에 동기화하지 마세요. 로그·오류 메시지·테스트에 실제 토큰을 넣지 않습니다. 네이버 API 사용 범위는 상품 조회로 제한합니다.
+
+AWS 고정 IP 구성은 SSH SOCKS 터널을 사용하며 공개 프록시 포트를 만들지 않습니다.
+`NAVER_PROXY_URL`은 네이버 커머스 요청에만 적용되고 Slack, OneDrive, 일반 웹 가격
+조사에는 영향을 주지 않습니다.
 
 ## 다른 환경에 Codex 플러그인 설치
 
