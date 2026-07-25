@@ -35,14 +35,16 @@ def test_error_message_redacts_slack_and_bearer_tokens() -> None:
     checked_at = datetime(2026, 7, 23, tzinfo=UTC)
 
     text, blocks = error_message(
-        "request failed xoxb-this-is-secret Bearer naver-access-secret", checked_at
+        ("request failed xoxb-this-is-secret xapp-1-also-secret Bearer naver-access-secret"),
+        checked_at,
     )
     rendered = block_text(blocks)
 
     assert text == "네이버 재고 조회에 실패했습니다."
     assert "this-is-secret" not in rendered
+    assert "also-secret" not in rendered
     assert "naver-access-secret" not in rendered
-    assert rendered.count("[REDACTED]") == 2
+    assert rendered.count("[REDACTED]") == 3
 
 
 def test_publisher_posts_exactly_one_message_to_configured_channel() -> None:

@@ -23,6 +23,12 @@
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
+설치 스크립트는 `requirements.lock`의 해시가 일치하는 wheel만 설치하며, 로컬
+애플리케이션 빌드는 격리 다운로드 없이 수행합니다.
+개발 환경의 기존 설치 명령인
+`.\.venv\Scripts\python -m pip install -r requirements-dev.txt`도
+`requirements-dev.lock`을 통해 같은 해시 검증을 적용합니다.
+
 설치 후 수동 점검:
 
 ```powershell
@@ -47,6 +53,17 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\configure-schedule.ps1 -DailyTime "09:00"
 ```
+
+프로그램을 업데이트할 때는 다음 스크립트를 실행합니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\update.ps1
+```
+
+업데이트 스크립트는 임시 staging 가상환경에 `requirements-dev.lock`을 설치해 전체
+테스트를 먼저 통과시킵니다. 이후에만 예약 작업을 멈추고 `requirements.lock`으로 새
+운영 가상환경을 만든 뒤 진단합니다. 실패하면 기존 `.venv`를 복원하고 실행 중이던
+예약 작업을 다시 시작합니다.
 
 ## Slack 앱 권한
 

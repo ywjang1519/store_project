@@ -9,6 +9,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $VenvDir = Join-Path $RepoRoot ".venv"
 $EnvFile = Join-Path $RepoRoot ".env"
+$RuntimeLock = Join-Path $RepoRoot "requirements.lock"
 
 function Resolve-Python311 {
     param([string]$Requested)
@@ -72,12 +73,24 @@ function Write-EnvironmentFile {
 $python = Resolve-Python311 -Requested $PythonExecutable
 Write-Host "Python: $python"
 
+if (-not (Test-Path -LiteralPath $RuntimeLock)) {
+    throw "해시 잠금 파일을 찾을 수 없습니다: $RuntimeLock"
+}
 if (-not (Test-Path -LiteralPath $VenvDir)) {
     & $python -m venv $VenvDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "가상환경을 만들지 못했습니다."
+    }
 }
 $venvPython = Join-Path $VenvDir "Scripts\python.exe"
-& $venvPython -m pip install --upgrade pip
-& $venvPython -m pip install -e $RepoRoot
+& $venvPython -m pip install --require-hashes --only-binary=:all: -r $RuntimeLock
+if ($LASTEXITCODE -ne 0) {
+    throw "해시 잠금 런타임 의존성을 설치하지 못했습니다."
+}
+& $venvPython -m pip install --no-deps --no-build-isolation -e $RepoRoot
+if ($LASTEXITCODE -ne 0) {
+    throw "로컬 애플리케이션을 설치하지 못했습니다."
+}
 
 if (-not $DataDir) {
     $oneDriveRoot = if ($env:OneDrive) { $env:OneDrive } else { Join-Path $env:USERPROFILE "OneDrive" }
@@ -101,6 +114,9 @@ else {
 
 
 & $venvPython -m naver_stock_bot --doctor --env-file $EnvFile
+if ($LASTEXITCODE -ne 0) {
+    throw "설치 후 진단에 실패했습니다."
+}
 
 $serveArgs = "-m naver_stock_bot --serve --env-file `"$EnvFile`""
 $serveAction = New-ScheduledTaskAction -Execute $venvPython -Argument $serveArgs -WorkingDirectory $RepoRoot

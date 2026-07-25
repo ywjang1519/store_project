@@ -9,6 +9,7 @@ from typing import Any
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell.cell import Cell
 
+from naver_stock_bot._excel import reject_formulas, write_text
 from naver_stock_bot.domain import ThresholdRecord
 from naver_stock_bot.exceptions import StorageError
 from naver_stock_bot.storage._files import AtomicFiles, backup_file, read_json
@@ -131,13 +132,16 @@ class ExcelThresholdStore:
             raise StorageError("Could not read thresholds.xlsx") from exc
         try:
             sheet = workbook.active
-            headers = tuple(cell.value for cell in sheet[1])
+            header_cells = sheet[1][: len(HEADERS)]
+            reject_formulas(header_cells, HEADERS, 1)
+            headers = tuple(cell.value for cell in header_cells)
             if headers[: len(HEADERS)] != HEADERS:
                 raise StorageError(
                     "thresholds.xlsx has invalid columns; expected " + ", ".join(HEADERS)
                 )
             result: dict[int, dict[str, Any]] = {}
             for row_number, cells in enumerate(sheet.iter_rows(min_row=2, max_col=5), start=2):
+                reject_formulas(cells, HEADERS, row_number)
                 if all(cell.value is None for cell in cells):
                     continue
                 key = _parse_int(cells[0].value, "channel_product_no", row_number, positive=True)
@@ -165,15 +169,12 @@ class ExcelThresholdStore:
             sheet.freeze_panes = "A2"
             for key in sorted(records):
                 record = records[key]
-                sheet.append(
-                    (
-                        record.channel_product_no,
-                        record.product_name,
-                        record.threshold,
-                        record.updated_at.isoformat(),
-                        record.updated_by,
-                    )
-                )
+                row_number = sheet.max_row + 1
+                sheet.cell(row_number, 1, record.channel_product_no)
+                write_text(sheet.cell(row_number, 2), record.product_name)
+                sheet.cell(row_number, 3, record.threshold)
+                write_text(sheet.cell(row_number, 4), record.updated_at.isoformat())
+                write_text(sheet.cell(row_number, 5), record.updated_by)
             workbook.save(path)
             workbook.close()
 

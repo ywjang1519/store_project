@@ -116,6 +116,55 @@ def test_malformed_excel_does_not_change_snapshot(tmp_path) -> None:
     assert state["records"][0]["threshold"] == 5
 
 
+def test_formula_like_record_text_is_written_as_text(tmp_path) -> None:
+    store = ExcelThresholdStore(tmp_path, clock=lambda: moment(1))
+    formula_like_name = '=HYPERLINK("https://example.invalid", "Card")'
+    formula_like_user = "=1+2"
+
+    store.upsert(
+        123,
+        5,
+        formula_like_name,
+        formula_like_user,
+        updated_at=moment(0),
+    )
+
+    workbook = load_workbook(store.path, data_only=False, read_only=True)
+    name_cell = workbook.active["B2"]
+    user_cell = workbook.active["E2"]
+    assert (name_cell.value, name_cell.data_type) == (formula_like_name, "s")
+    assert (user_cell.value, user_cell.data_type) == (formula_like_user, "s")
+    workbook.close()
+
+
+@pytest.mark.parametrize(
+    ("cell", "formula", "label"),
+    [
+        ("B2", '="Card"', "product_name"),
+        ("C2", "=1+2", "threshold"),
+    ],
+)
+def test_formula_cells_are_rejected_without_changing_snapshot(
+    tmp_path,
+    cell,
+    formula,
+    label,
+) -> None:
+    store = ExcelThresholdStore(tmp_path, clock=lambda: moment(1))
+    store.upsert(123, 5, "Card", "U1", updated_at=moment(0))
+    snapshot_before = store.state_path.read_bytes()
+
+    workbook = load_workbook(store.path)
+    workbook.active[cell] = formula
+    workbook.save(store.path)
+    workbook.close()
+
+    with pytest.raises(StorageError, match=rf"formulas are not allowed in {label}"):
+        store.load()
+
+    assert store.state_path.read_bytes() == snapshot_before
+
+
 def test_excel_lock_is_retried_and_exhaustion_preserves_state(tmp_path) -> None:
     regular = ExcelThresholdStore(tmp_path, clock=lambda: moment(1))
     regular.upsert(123, 5, "Card", "U1", updated_at=moment(0))

@@ -5,26 +5,56 @@ import re
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-TOKEN_PATTERNS = (
-    re.compile(r"xox[baprs]-[A-Za-z0-9-]+"),
-    re.compile(r"xapp-[A-Za-z0-9-]+"),
-    re.compile(r"(?i)(client_secret|authorization)(\s*[:=]\s*)([^\s,;]+)"),
+_SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"(?i)(authorization)"
+            r"(\s*[\"']?\s*[:=]\s*[\"']?\s*)"
+            r"(?:(?:bearer|basic)\s+)?"
+            r"([^\s,;\"'}\]]+)"
+        ),
+        r"\1\2[REDACTED]",
+    ),
+    (
+        re.compile(
+            r"(?i)((?:client[_ -]?secret(?:[_ -]?sign)?|access[_ -]?token|app[_ -]?token))"
+            r"(\s*[\"']?\s*[:=]\s*[\"']?\s*)"
+            r"([^\s,;\"'}\]]+)"
+        ),
+        r"\1\2[REDACTED]",
+    ),
+    (re.compile(r"\bxox[baprs]-[A-Za-z0-9-]+", re.IGNORECASE), "[REDACTED]"),
+    (re.compile(r"\bxapp-[A-Za-z0-9-]+", re.IGNORECASE), "[REDACTED]"),
+    (
+        re.compile(r"\bBearer\s+[\w.~+/=-]+", re.IGNORECASE),
+        "[REDACTED]",
+    ),
 )
 
 
+def redact_secrets(value: str) -> str:
+    """Remove supported credential forms from user-visible or logged text."""
+
+    redacted = value
+    for pattern, replacement in _SECRET_PATTERNS:
+        redacted = pattern.sub(replacement, redacted)
+    return redacted
+
+
 class SecretRedactionFilter(logging.Filter):
-    """Redact common Naver and Slack credential forms from formatted log messages."""
+    """Redact credentials from the main log message before handler processing."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
-        for pattern in TOKEN_PATTERNS:
-            if pattern.groups >= 3:
-                message = pattern.sub(r"\1\2[REDACTED]", message)
-            else:
-                message = pattern.sub("[REDACTED]", message)
-        record.msg = message
+        record.msg = redact_secrets(record.getMessage())
         record.args = ()
         return True
+
+
+class SecretRedactingFormatter(logging.Formatter):
+    """Redact the complete rendered record, including exception tracebacks."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact_secrets(super().format(record))
 
 
 def configure_logging(data_dir: Path, level: str = "INFO") -> Path:
@@ -34,7 +64,7 @@ def configure_logging(data_dir: Path, level: str = "INFO") -> Path:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "naver-stock-bot.log"
 
-    formatter = logging.Formatter(
+    formatter = SecretRedactingFormatter(
         "%(asctime)s %(levelname)s %(name)s %(message)s",
         datefmt="%Y-%m-%dT%H:%M:%S%z",
     )

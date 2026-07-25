@@ -1,16 +1,10 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from datetime import datetime
 
 from naver_stock_bot.domain import LowStockItem
-
-_SECRET_PATTERNS = (
-    re.compile(r"\bxox(?:a|b|p|r|s)-[A-Za-z0-9-]+", re.IGNORECASE),
-    re.compile(r"\bBearer\s+[^\s,;]+", re.IGNORECASE),
-    re.compile(r"(?i)(client[_ -]?secret|access[_ -]?token|app[_ -]?token)\s*[:=]\s*[^\s,;]+"),
-)
+from naver_stock_bot.logging_utils import redact_secrets
 
 
 def low_stock_message(
@@ -62,13 +56,6 @@ def error_message(message: str, checked_at: datetime) -> tuple[str, list[dict[st
         },
     ]
     return text, blocks
-
-
-def redact_secrets(value: str) -> str:
-    redacted = value
-    for pattern in _SECRET_PATTERNS:
-        redacted = pattern.sub("[REDACTED]", redacted)
-    return redacted
 
 
 def _format_time(value: datetime) -> str:
